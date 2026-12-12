@@ -5,7 +5,8 @@ namespace GodotUtilities.Events;
 public static class EventBus
 {
     private static readonly Dictionary<Type, object> _buckets = [];
-    private static readonly HashSet<Node> _wired = [];
+    // Which classes of each node have been wired. Keyed per class so a base class and its derived class can both wire.
+    private static readonly Dictionary<Node, HashSet<Type>> _wired = [];
 
     private static TypedBucket<T> GetOrCreate<T>()
     {
@@ -78,17 +79,38 @@ public static class EventBus
 
     #region For Source Generator
 
-    public static bool TryBeginWiring(Node node)
+    /// <summary>Guards <c>WireEvents()</c> against running twice on the same node (for the node's own class).</summary>
+    public static bool TryBeginWiring(Node node) => TryBeginWiring(node, node.GetType());
+
+    /// <summary>
+    /// Guards the generated <c>WireEvents()</c> of <paramref name="declaringType"/> against running twice on
+    /// <paramref name="node"/>. Each class in an inheritance chain is tracked separately, so a derived
+    /// class's <c>WireEvents()</c> can call its base class's. The guard resets when the node exits the tree.
+    /// </summary>
+    public static bool TryBeginWiring(Node node, Type declaringType)
     {
-        if (!_wired.Add(node))
+        if (!_wired.TryGetValue(node, out var types))
         {
-            GD.PushError($"[EventBus] WireEvents called twice on '{node.Name}' ({node.GetType().Name}). Ignoring duplicate.");
+            _wired[node] = types = [];
+
+            // Removes itself when it fires, so re-entering the tree doesn't stack up handlers.
+            Action onExit = null;
+            onExit = () =>
+            {
+                node.TreeExiting -= onExit;
+                _wired.Remove(node);
+            };
+            node.TreeExiting += onExit;
+        }
+
+        if (!types.Add(declaringType))
+        {
+            GD.PushError($"[EventBus] WireEvents called twice on '{node.Name}' ({declaringType.Name}). Ignoring duplicate.");
             return false;
         }
 
-        node.TreeExiting += () => _wired.Remove(node);
         return true;
     }
-    
+
     #endregion
 }
