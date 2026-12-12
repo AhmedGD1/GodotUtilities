@@ -25,25 +25,15 @@ public static class MathUtil
     /// <param name="dt">delta time.</param>
     /// <param name="accel">Controls how quickly the value approaches <paramref name="b"/>; higher is faster.</param>
     /// <returns>The interpolated value.</returns>
-    public static float ExpoLerp(float a, float b, double dt, float accel)
-    {
-        float t = 1f - Mathf.Exp(-accel * (float)dt);
-        return Mathf.Lerp(a, b, t);
-    }
+    public static float ExpoLerp(float a, float b, double dt, float accel) => Mathf.Lerp(a, b, GetWeight(accel, dt));
 
     /// <inheritdoc cref="ExpoLerp(float, float, double, float)"/>
-    public static Vector2 ExpoLerp(Vector2 a, Vector2 b, double dt, float accel)
-    {
-        float t = 1f - Mathf.Exp(-accel * (float)dt);
-        return a.Lerp(b, t);
-    }
+    public static Vector2 ExpoLerp(Vector2 a, Vector2 b, double dt, float accel) => a.Lerp(b, GetWeight(accel, dt));
 
     /// <inheritdoc cref="ExpoLerp(float, float, double, float)"/>
-    public static Vector3 ExpoLerp(Vector3 a, Vector3 b, double dt, float accel)
-    {
-        float t = 1f - Mathf.Exp(-accel * (float)dt);
-        return a.Lerp(b, t);
-    }
+    public static Vector3 ExpoLerp(Vector3 a, Vector3 b, double dt, float accel) => a.Lerp(b, GetWeight(accel, dt));
+
+    private static float GetWeight(float accel, double delta) =>  1f - Mathf.Exp(-accel * (float)delta);
 
     #endregion
 
@@ -99,7 +89,7 @@ public static class MathUtil
     /// </summary>
     /// <param name="radius">The radius of the sphere.</param>
     /// <returns>A random point whose distance from the origin is at most <paramref name="radius"/>.</returns>
-    public static Vector3 RandomPointInSphere(float radius)
+    public static Vector3 GetRandomPointInSphere(float radius)
     {
         float r = radius * Mathf.Pow(RNG.Randf(), 1f / 3f);
         return GetRandomDirection3D() * r;

@@ -4,17 +4,20 @@ namespace GodotUtilities;
 
 public static class ControlExtension
 {
-    public static void CenterPivotOffset(this Control control)
+    extension(Control control)
     {
-        control.PivotOffset = control.Size / 2f;
-    }
-
-    public static Vector2 GetMouseDirection(this Control control, bool fromCenter = true)
-    {
-        Vector2 center = control.Size / 2f;
-        Vector2 mousePos = control.GetGlobalMousePosition();
-        Vector2 point = fromCenter ? control.GlobalPosition + center : control.GlobalPosition;
-
-        return point.DirectionTo(mousePos);
+        public Vector2 GlobalCenter => control.GetGlobalTransform() * (control.Size / 2f);
+    
+        public void CenterPivotOffset()
+        {
+            control.PivotOffset = Vector2.Zero;
+            control.PivotOffsetRatio = new(0.5f, 0.5f);
+        }
+    
+        public Vector2 GetMouseDirection(bool fromCenter = true)
+        {
+            var origin = fromCenter ? control.GlobalCenter : control.GlobalPosition;
+            return origin.DirectionTo(control.GetGlobalMousePosition());
+        }
     }
 }

@@ -2,12 +2,6 @@ using Godot;
 
 namespace GodotUtilities.Events;
 
-/// <summary>
-/// A lightweight, type-safe event bus for Godot C#.
-///
-/// THREADING CONTRACT: All methods must be called from the Godot main thread.
-/// The bus performs no locking. Calling from a background thread causes silent data corruption.
-/// </summary>
 public static class EventBus
 {
     private static readonly Dictionary<Type, object> _buckets = [];
@@ -30,9 +24,7 @@ public static class EventBus
     public static void AddListener<T>(Action<T> listener, Node owner = null)
     {
         GetOrCreate<T>().Add(listener);
-
-        if (owner is not null)
-            owner.TreeExiting += () => RemoveListener(listener);
+        owner?.TreeExiting += () => RemoveListener(listener);
     }
 
     /// <summary>Unsubscribes a previously registered listener.</summary>
@@ -53,6 +45,7 @@ public static class EventBus
             GD.PushError($"[EventBus] Null event passed to Trigger<{typeof(T).Name}>.");
             return;
         }
+        
         if (_buckets.TryGetValue(typeof(T), out var raw))
             ((TypedBucket<T>)raw).Fire(evt);
     }
@@ -67,7 +60,9 @@ public static class EventBus
     /// <summary>Clears all listeners across every event type.</summary>
     public static void Clear()
     {
-        foreach (var b in _buckets.Values) ((IClearable)b).Clear();
+        foreach (var b in _buckets.Values)
+            ((IClearable)b).Clear();
+
         _buckets.Clear();
         _wired.Clear();
     }

@@ -4,35 +4,38 @@ namespace GodotUtilities;
 
 public static class GPUParticles2DExtension
 {
-    public static void SetDirection(this GpuParticles2D particles, Vector2 direction)
+    extension(GpuParticles2D particles)
     {
-        if (particles.ProcessMaterial is not ParticleProcessMaterial material)
+        public void SetDirection(Vector2 direction)
         {
-            GD.PushWarning("[GPUParticles2D Extensions] particles doesn't have a process material.");
-            return;
+            if (particles.ProcessMaterial is not ParticleProcessMaterial material)
+            {
+                GD.PushWarning("[GPUParticles2D Extensions] particles doesn't have a process material.");
+                return;
+            }
+    
+            material.Direction = new Vector3(direction.X, direction.Y, 0f);
         }
-
-        material.Direction = new Vector3(direction.X, direction.Y, 0f);
-    }
-
-    public static async Task EmitTimeout(this GpuParticles2D particles, double duration)
-    {
-        if (particles.OneShot)
+    
+        public async Task EmitTimeout(double duration)
         {
-            GD.PushWarning("Can't use timed emission with one shot particles");
-            return;
+            if (particles.OneShot)
+            {
+                GD.PushWarning("Can't use timed emission with one shot particles");
+                return;
+            }
+    
+            EmitFresh(particles);
+            await particles.GetTree().Wait(duration);
+    
+            if (GodotObject.IsInstanceValid(particles))
+                particles.Emitting = false;
         }
-
-        EmitFresh(particles);
-        await particles.GetTree().Wait(duration);
-
-        if (GodotObject.IsInstanceValid(particles))
-            particles.Emitting = false;
-    }
-
-    public static void EmitFresh(this GpuParticles2D particles)
-    {
-        particles.Emitting = true;
-        particles.Restart();
+    
+        public void EmitFresh()
+        {
+            particles.Emitting = true;
+            particles.Restart();
+        }
     }
 }

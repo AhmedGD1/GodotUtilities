@@ -55,17 +55,20 @@ public static class FileSystem
     /// <param name="includeSubdirectories"><c>true</c> to iterate through subdirectories recursively; otherwise, <c>false</c>.</param>
     public static void ForResourcesInDirectory(string path, Action<string, string> fileAction, bool includeSubdirectories = false)
     {
+        if (path[^1] != '/')
+            path += "/";
+        
         var files = ResourceLoader.ListDirectory(path);
 
         foreach (var file in files)
         {
             if (file.EndsWith('/') && includeSubdirectories)
             {
-                ForResourcesInDirectory($"{path}/{file}", fileAction, includeSubdirectories);
+                ForResourcesInDirectory(path + file, fileAction, includeSubdirectories);
                 continue;
             }
 
-            fileAction(file, $"{path}/{file}");
+            fileAction(file, path + file);
         }
     }
 
@@ -82,8 +85,7 @@ public static class FileSystem
     {
         var paths = new Dictionary<StringName, string>();
 
-        ForResourcesInDirectory(
-            directory,
+        ForResourcesInDirectory(directory,
             (file, path) =>
             {
                 if (!ResourceLoader.Exists(path))
@@ -99,4 +101,3 @@ public static class FileSystem
         return paths;
     }
 }
-

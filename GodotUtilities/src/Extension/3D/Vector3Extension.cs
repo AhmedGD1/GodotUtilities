@@ -4,15 +4,12 @@ namespace GodotUtilities;
 
 public static class Vector3Extension
 {
-    public static Vector3 RotatedDegrees(this Vector3 value, Vector3 axis, float degrees)
+    extension(Vector3 value)
     {
-        return value.Rotated(axis, Mathf.DegToRad(degrees));
+        public Vector2 ToVector2() => new(value.X, value.Y);
+    
+        public Vector3 RotatedDegrees(Vector3 axis, float degrees) => value.Rotated(axis, Mathf.DegToRad(degrees));
+    
+        public bool IsWithinDistanceSquared(Vector3 to, float distance) => value.DistanceSquaredTo(to) <= distance * distance;
     }
-
-    public static bool IsWithinDistanceSquared(this Vector3 a, Vector3 b, float distance)
-    {
-        return a.DistanceSquaredTo(b) <= distance * distance;
-    }
-
-    public static Vector2 ToVector2(this Vector3 value) => new(value.X, value.Y);
 }

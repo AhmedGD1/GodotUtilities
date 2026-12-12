@@ -4,24 +4,27 @@ namespace GodotUtilities;
 
 public static class PropertyTweenerExtension
 {
-    public static PropertyTweener Linear(this PropertyTweener t) => t.SetTrans(Tween.TransitionType.Linear);
-    public static PropertyTweener Sine(this PropertyTweener t) => t.SetTrans(Tween.TransitionType.Sine);
-    public static PropertyTweener Back(this PropertyTweener t) => t.SetTrans(Tween.TransitionType.Back);
-    public static PropertyTweener Bounce(this PropertyTweener t) => t.SetTrans(Tween.TransitionType.Bounce);
-    public static PropertyTweener Circ(this PropertyTweener t) => t.SetTrans(Tween.TransitionType.Circ);
-    public static PropertyTweener Spring(this PropertyTweener t) => t.SetTrans(Tween.TransitionType.Spring);
-    public static PropertyTweener Quad(this PropertyTweener t) => t.SetTrans(Tween.TransitionType.Quad);
-    public static PropertyTweener Quart(this PropertyTweener t) => t.SetTrans(Tween.TransitionType.Quart);
-    public static PropertyTweener Expo(this PropertyTweener t) => t.SetTrans(Tween.TransitionType.Expo);
-    public static PropertyTweener Quint(this PropertyTweener t) => t.SetTrans(Tween.TransitionType.Quint);
-    public static PropertyTweener Elastic(this PropertyTweener t) => t.SetTrans(Tween.TransitionType.Elastic);
-    public static PropertyTweener Cubic(this PropertyTweener t) => t.SetTrans(Tween.TransitionType.Cubic);
-
-    public static PropertyTweener EaseIn(this PropertyTweener t) => t.SetEase(Tween.EaseType.In);
-    public static PropertyTweener EaseOut(this PropertyTweener t) => t.SetEase(Tween.EaseType.Out);
-    public static PropertyTweener EaseOutIn(this PropertyTweener t) => t.SetEase(Tween.EaseType.OutIn);
-    public static PropertyTweener EaseInOut(this PropertyTweener t) => t.SetEase(Tween.EaseType.InOut);
-
-    public static PropertyTweener SetCurveInterpolator(this PropertyTweener tweener, Curve curve) =>
-        tweener.SetCustomInterpolator(Callable.From<float, float>(curve.SampleBaked));
+    extension(PropertyTweener tweener)
+    {
+        public PropertyTweener Linear() => tweener.SetTrans(Tween.TransitionType.Linear);
+        public PropertyTweener Sine() => tweener.SetTrans(Tween.TransitionType.Sine);
+        public PropertyTweener Back() => tweener.SetTrans(Tween.TransitionType.Back);
+        public PropertyTweener Bounce() => tweener.SetTrans(Tween.TransitionType.Bounce);
+        public PropertyTweener Circ() => tweener.SetTrans(Tween.TransitionType.Circ);
+        public PropertyTweener Spring() => tweener.SetTrans(Tween.TransitionType.Spring);
+        public PropertyTweener Quad() => tweener.SetTrans(Tween.TransitionType.Quad);
+        public PropertyTweener Quart() => tweener.SetTrans(Tween.TransitionType.Quart);
+        public PropertyTweener Expo() => tweener.SetTrans(Tween.TransitionType.Expo);
+        public PropertyTweener Quint() => tweener.SetTrans(Tween.TransitionType.Quint);
+        public PropertyTweener Elastic() => tweener.SetTrans(Tween.TransitionType.Elastic);
+        public PropertyTweener Cubic() => tweener.SetTrans(Tween.TransitionType.Cubic);
+    
+        public PropertyTweener EaseIn() => tweener.SetEase(Tween.EaseType.In);
+        public PropertyTweener EaseOut() => tweener.SetEase(Tween.EaseType.Out);
+        public PropertyTweener EaseOutIn() => tweener.SetEase(Tween.EaseType.OutIn);
+        public PropertyTweener EaseInOut() => tweener.SetEase(Tween.EaseType.InOut);
+    
+        public PropertyTweener SetCurveInterpolator(Curve curve) =>
+            tweener.SetCustomInterpolator(Callable.From<float, float>(curve.SampleBaked));
+    }
 }

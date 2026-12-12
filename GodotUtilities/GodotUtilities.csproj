@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- Build configuration -->
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>GodotUtilities</RootNamespace>
     <AssemblyName>Saku.GodotUtilities</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -14,7 +14,7 @@
 
     <!-- NuGet metadata -->
     <PackageId>Saku.GodotUtilities</PackageId>
-    <Version>3.6.1</Version>
+    <Version>4.0.0</Version>
     <Authors>Saku</Authors>
     <Description>
       A collection of general-purpose C# utilities and Roslyn source generators for Godot.
@@ -35,31 +35,20 @@
 
   <ItemGroup>
     <!-- Godot dependency -->
-    <PackageReference Include="GodotSharp" Version="4.7.2" />
+    <PackageReference Include="GodotSharp" Version="4.8.0" />
 
     <!-- Source generator project -->
-    <ProjectReference
-      Include="..\SourceGenerators\SourceGenerators.csproj"
-      OutputItemType="Analyzer"
-      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\SourceGenerators\SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Package README -->
-    <None Include="..\README.md"
-          Pack="true"
-          PackagePath="\" />
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
 
     <!-- Package license -->
-    <None Include="..\LICENSE"
-          Pack="true"
-          PackagePath="\" />
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
 
     <!-- Package the source generator -->
-    <None Include="..\SourceGenerators\bin\$(Configuration)\netstandard2.0\SourceGenerators.dll"
-          Pack="true"
-          PackagePath="analyzers/dotnet/cs/"
-          Visible="false" />
+    <None Include="..\SourceGenerators\bin\$(Configuration)\netstandard2.0\SourceGenerators.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
   </ItemGroup>
-
 </Project>

@@ -4,8 +4,8 @@ namespace GodotUtilities;
 
 public static class GodotObjectExtension
 {
-    public static bool IsNullOrInvalid(this GodotObject obj)
+    extension(GodotObject obj)
     {
-        return obj is null || !GodotObject.IsInstanceValid(obj);
+        public bool IsNullOrInvalid() => obj is null || !GodotObject.IsInstanceValid(obj);
     }
 }

@@ -22,11 +22,6 @@ public enum SingletonMode
     Lazy = 2,
 }
 
-/// <summary>
-/// Generates a static <c>Instance</c> (plus <c>HasInstance</c> / <c>TryGetInstance</c>) on a partial class,
-/// so you don't write the singleton boilerplate yourself. The class must be <c>partial</c>.
-/// </summary>
-/// <param name="mode">How the instance is obtained. Defaults to <see cref="SingletonMode.Scene"/>.</param>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class SingletonAttribute(SingletonMode mode = SingletonMode.Scene) : Attribute
 {

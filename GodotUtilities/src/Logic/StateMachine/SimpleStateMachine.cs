@@ -10,6 +10,8 @@ namespace GodotUtilities.Logic;
 /// <typeparam name="T">The enum type that identifies states.</typeparam>
 public sealed class SimpleStateMachine<T> where T : Enum
 {
+    public State<T> this[T index] => _states[index];
+    
     /// <summary>
     /// Represents the method that handles <see cref="StateChanged"/>.
     /// </summary>

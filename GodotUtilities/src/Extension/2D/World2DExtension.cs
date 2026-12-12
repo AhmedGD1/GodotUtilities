@@ -1,109 +1,101 @@
 using Godot;
-using Godot.Collections;
 
 namespace GodotUtilities;
 
+public readonly record struct RaycastHit2D(Vector2 Position, Vector2 Normal, GodotObject Collider);
+
 public static class World2DExtension
 {
-    public static bool Raycast(this World2D world, Vector2 from, Vector2 to, out RaycastHit2D hit,
-        uint mask = uint.MaxValue, bool collideWithBodies = true, bool collideWithAreas = false)
+    private static PhysicsRayQueryParameters2D RayQuery => field ??= new();
+    private static PhysicsShapeQueryParameters2D ShapeQuery => field ??= new();
+
+    private static PhysicsIntersectRayResult2D RayHit => field ??= new();
+    private static PhysicsIntersectShapeResult2D ShapeHit => field ??= new();
+    private static PhysicsIntersectShapeResult2D SingleShapeHit => field ??= new() { MaxIntersections = 1 };
+
+    extension(World2D world)
     {
-        var query = PhysicsRayQueryParameters2D.Create(from, to, mask);
-        query.CollideWithAreas = collideWithAreas;
-        query.CollideWithBodies = collideWithBodies;
-
-        var result = world.DirectSpaceState.IntersectRay(query);
-
-        if (result.Count == 0)
+        /// <summary>Casts a ray between two points.</summary>
+        /// <remarks><paramref name="result"/> is only valid when this returns true. A miss leaves old data in it.</remarks>
+        public bool Raycast(Vector2 from, Vector2 to, PhysicsIntersectRayResult2D result, uint mask = uint.MaxValue, QueryTargets targets = QueryTargets.Bodies)
         {
-            hit = default;
-            return false;
+            var query = RayQuery;
+            query.From = from;
+            query.To = to;
+            query.CollisionMask = mask;
+            query.CollideWithBodies = targets.HasFlag(QueryTargets.Bodies);
+            query.CollideWithAreas = targets.HasFlag(QueryTargets.Areas);
+
+            return world.DirectSpaceState.IntersectRayInto(query, result);
         }
 
-        hit = RaycastHit2D.Create(result);
-        return true;
-    }
-
-    public static bool Raycast(this World2D world, Vector2 origin, Vector2 direction, float distance,
-        out RaycastHit2D hit, uint mask = uint.MaxValue, bool collideWithBodies = true, bool collideWithAreas = false)
-    {
-        return Raycast(world, origin, origin + direction * distance, out hit, mask, collideWithBodies, collideWithAreas);
-    }
-
-    public static bool CheckShape(this World2D world, Shape2D shape, Vector2 position,
-        uint mask = uint.MaxValue, bool collideWithBodies = true, bool collideWithAreas = false)
-    {
-        var query = GetShapeQuery(shape, position, mask, collideWithBodies, collideWithAreas);
-        var result = world.DirectSpaceState.IntersectShape(query, 1);
-        return result.Count != 0;
-    }
-    
-    public static bool CheckShape(this World2D world, Shape2D shape, Vector2 position, out CollisionObject2D collider,
-        uint mask = uint.MaxValue, bool collideWithBodies = true, bool collideWithAreas = false)
-    {
-        var query = GetShapeQuery(shape, position, mask, collideWithBodies, collideWithAreas);
-        var result = world.DirectSpaceState.IntersectShape(query, 1);
-
-        if (result.Count == 0)
+        /// <summary>Casts a ray and returns a copy of the hit, or default on a miss.</summary>
+        public bool Raycast(Vector2 from, Vector2 to, out RaycastHit2D hit, uint mask = uint.MaxValue, QueryTargets targets = QueryTargets.Bodies)
         {
-            collider = null;
-            return false;
+            if (!world.Raycast(from, to, RayHit, mask, targets))
+            {
+                hit = default;
+                return false;
+            }
+
+            hit = new(RayHit.Position, RayHit.Normal, RayHit.Collider);
+            return true;
         }
-    
-        collider = result[0]["collider"].As<CollisionObject2D>();
-        return true;
-    }
 
-    public static CollisionObject2D[] OverlapShape(this World2D world, Shape2D shape, Vector2 position,
-        uint mask = uint.MaxValue, int maxResults = 8, bool collideWithBodies = true, bool collideWithAreas = false)
-    {
-        var query = GetShapeQuery(shape, position, mask, collideWithBodies, collideWithAreas);
-        var result = world.DirectSpaceState.IntersectShape(query, maxResults);
-
-        if (result.Count == 0)
-            return [];
-
-        var colliders = new CollisionObject2D[result.Count];
-
-        for (int i = 0; i < result.Count; i++)
-            colliders[i] = result[i]["collider"].As<CollisionObject2D>();
-
-        return colliders;
-    }
-
-    private static PhysicsShapeQueryParameters2D GetShapeQuery(Shape2D shape, Vector2 position,
-        uint mask, bool collideWithBodies = true, bool collideWithAreas = false)
-    {
-        return new PhysicsShapeQueryParameters2D
+        /// <inheritdoc cref="Raycast(World2D, Vector2, Vector2, out RaycastHit2D, uint, QueryTargets)"/>
+        public bool Raycast(Vector2 origin, Vector2 direction, float distance, out RaycastHit2D hit,
+            uint mask = uint.MaxValue, QueryTargets targets = QueryTargets.Bodies)
         {
-            Shape = shape,
-            CollisionMask = mask,
-            Transform = new Transform2D(0, position),
-            CollideWithAreas = collideWithAreas,
-            CollideWithBodies = collideWithBodies
-        };
+            return world.Raycast(origin, origin + direction * distance, out hit, mask, targets);
+        }
+
+        /// <inheritdoc cref="Raycast(World2D, Vector2, Vector2, PhysicsIntersectRayResult2D, uint, QueryTargets)"/>
+        public bool Raycast(Vector2 origin, Vector2 direction, float distance, PhysicsIntersectRayResult2D result,
+            uint mask = uint.MaxValue, QueryTargets targets = QueryTargets.Bodies)
+        {
+            return world.Raycast(origin, origin + direction * distance, result, mask, targets);
+        }
+
+        /// <summary>Fills <paramref name="result"/> with the overlaps and returns their count.</summary>
+        /// <remarks>The limit is <c>result.MaxIntersections</c>. Loop up to the returned count.</remarks>
+        public int OverlapShape(Shape2D shape, Vector2 position, PhysicsIntersectShapeResult2D result, uint mask = uint.MaxValue, QueryTargets targets = QueryTargets.Bodies)
+        {
+            var query = ShapeQuery;
+            query.Shape = shape;
+            query.Transform = new Transform2D(0, position);
+            query.CollisionMask = mask;
+            query.CollideWithBodies = targets.HasFlag(QueryTargets.Bodies);
+            query.CollideWithAreas = targets.HasFlag(QueryTargets.Areas);
+
+            return world.DirectSpaceState.IntersectShapeInto(query, result) ? result.GetIntersectionCount() : 0;
+        }
+
+        public GodotObject[] OverlapShape(Shape2D shape, Vector2 position, uint mask = uint.MaxValue, int maxResults = 32, QueryTargets targets = QueryTargets.Bodies)
+        {
+            var hits = ShapeHit;
+            hits.MaxIntersections = maxResults;
+
+            int count = world.OverlapShape(shape, position, hits, mask, targets);
+            if (count == 0)
+                return [];
+
+            var colliders = new GodotObject[count];
+            for (int i = 0; i < count; i++)
+                colliders[i] = hits.GetCollider(i);
+
+            return colliders;
+        }
+
+        public bool CheckShape(Shape2D shape, Vector2 position, uint mask = uint.MaxValue, QueryTargets targets = QueryTargets.Bodies)
+        {
+            return world.OverlapShape(shape, position, SingleShapeHit, mask, targets) > 0;
+        }
+
+        public bool CheckShape(Shape2D shape, Vector2 position, out GodotObject collider, uint mask = uint.MaxValue, QueryTargets targets = QueryTargets.Bodies)
+        {
+            var hit = world.CheckShape(shape, position, mask, targets);
+            collider = hit ? SingleShapeHit.GetCollider(0) : null;
+            return hit;
+        }
     }
-}
-
-public readonly struct RaycastHit2D
-{
-    public Rid ColliderRid { get; init; }
-    
-    public ulong ColliderId { get; init; }
-    public int Shape { get; init; }
-    
-    public Vector2 Normal { get; init; }
-    public Vector2 Position { get; init; }
-    
-    public CollisionObject2D Collider { get; init; }
-
-    internal static RaycastHit2D Create(Dictionary result) => new()
-    {
-        Position = result["position"].AsVector2(),
-        Normal = result["normal"].AsVector2(),
-        Collider = result["collider"].As<CollisionObject2D>(),
-        ColliderRid = result["rid"].AsRid(),
-        Shape = result["shape"].AsInt32(),
-        ColliderId = (ulong)result["collider_id"]
-    };
 }

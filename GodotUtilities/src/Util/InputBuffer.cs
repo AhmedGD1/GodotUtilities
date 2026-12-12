@@ -70,17 +70,17 @@ public sealed class InputBuffer
     }
 
     /// <summary>
-    /// Advances all buffered actions by <paramref name="dt"/> seconds, removing any
+    /// Advances all buffered actions by <paramref name="delta"/> seconds, removing any
     /// whose remaining time has expired. Should be called once per frame/physics tick.
     /// </summary>
-    /// <param name="dt">Elapsed time, in seconds, since the last tick.</param>
-    public void Tick(double dt)
+    /// <param name="delta">Elapsed time, in seconds, since the last tick.</param>
+    public void Update(double delta)
     {
         var span = CollectionsMarshal.AsSpan(_actions);
 
         for (int i = span.Length - 1; i >= 0; i--)
         {
-            span[i] = span[i].Tick(dt);
+            span[i] = span[i].Tick(delta);
 
             if (!span[i].IsValid())
             {

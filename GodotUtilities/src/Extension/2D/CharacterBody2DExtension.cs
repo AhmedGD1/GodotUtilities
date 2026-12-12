@@ -4,33 +4,28 @@ namespace GodotUtilities;
 
 public static class CharacterBody2DExtension
 {
-    public static float ApplyGravity(this CharacterBody2D body, double dt,
-        float gravity = 980f, float maxFallSpeed = float.PositiveInfinity)
+    extension(CharacterBody2D body)
     {
-        if (body.IsOnFloor())
-            return 0f;
+        public Vector2 DownDirection => -body.UpDirection;
 
-        Vector2 down = -body.UpDirection;
-        body.Velocity += down * gravity * (float)dt;
+        public float VerticalSpeed => body.Velocity.Dot(body.UpDirection);
+        public float HorizontalSpeed => body.Velocity.Slide(body.UpDirection).Length();
 
-        float fallSpeed = body.Velocity.Dot(down);
-        
-        if (fallSpeed > maxFallSpeed)
+        /// <summary>Returns the fall speed (negative while rising), or 0 on the floor.</summary>
+        public float ApplyGravity(double delta, float gravity = 9.8f, float maxFallSpeed = float.PositiveInfinity)
         {
-            body.Velocity -= down * (fallSpeed - maxFallSpeed);
-            fallSpeed = maxFallSpeed;
-        }
-        
-        return fallSpeed;
-    }
+            if (body.IsOnFloor())
+                return 0f;
 
-    public static float GetHorizontalSpeed(this CharacterBody2D body)
-    {
-        return body.Velocity.Slide(body.UpDirection).Length();
-    }
-    
-    public static float GetVerticalSpeed(this CharacterBody2D body)
-    {
-        return body.Velocity.Dot(body.UpDirection);
+            Vector2 down = body.DownDirection;
+            body.Velocity += down * gravity * (float)delta;
+
+            float fallSpeed = -body.VerticalSpeed;
+            if (fallSpeed <= maxFallSpeed)
+                return fallSpeed;
+
+            body.Velocity -= down * (fallSpeed - maxFallSpeed);
+            return maxFallSpeed;
+        }
     }
 }

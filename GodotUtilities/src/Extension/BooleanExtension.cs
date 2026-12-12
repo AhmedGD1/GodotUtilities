@@ -2,9 +2,12 @@ namespace GodotUtilities;
 
 public static class BooleanExtension
 {
-    public static float ToSingle(this bool value) => value ? 1f : 0f;
-
-    public static int ToInt(this bool value) => value ? 1 : 0;
+    extension(bool value)
+    {
+        public float ToSingle() => value ? 1f : 0f;
     
-    public static int ToSign(this bool value) => value ? 1 : -1;
+        public int ToInt() => value ? 1 : 0;
+        
+        public int ToSign() => value ? 1 : -1;
+    }
 }

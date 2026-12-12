@@ -4,24 +4,27 @@ namespace GodotUtilities;
 
 public static class GPUParticles3DExtension
 {
-    public static async Task EmitTimeout(this GpuParticles3D particles, double duration)
+    extension(GpuParticles3D particles)
     {
-        if (particles.OneShot)
+        public async Task EmitTimeout(double duration)
         {
-            GD.PushWarning("Can't use timed emission with one shot particles");
-            return;
+            if (particles.OneShot)
+            {
+                GD.PushWarning("Can't use timed emission with one shot particles");
+                return;
+            }
+    
+            EmitFresh(particles);
+            await particles.GetTree().Wait(duration);
+    
+            if (GodotObject.IsInstanceValid(particles))
+                particles.Emitting = false;
         }
-
-        EmitFresh(particles);
-        await particles.GetTree().Wait(duration);
-
-        if (GodotObject.IsInstanceValid(particles))
-            particles.Emitting = false;
-    }
-
-    public static void EmitFresh(this GpuParticles3D particles)
-    {
-        particles.Emitting = true;
-        particles.Restart();
+    
+        public void EmitFresh()
+        {
+            particles.Emitting = true;
+            particles.Restart();
+        }
     }
 }

@@ -6,26 +6,20 @@ namespace GodotUtilities.Logic;
 /// A table of items with integer weights. Items with a higher weight are picked more often.
 /// </summary>
 /// <typeparam name="T">The type of the items in the table.</typeparam>
-/// <param name="rng">
-/// Optional random number generator used for picks. If <c>null</c>, <see cref="MathUtil.RNG"/> is used.
-/// </param>
-public sealed class WeightedLootTable<T>(RandomNumberGenerator rng = null)
+public sealed class WeightedLootTable<T>
 {
-    /// <summary>
-    /// A table entry: an item and its weight.
-    /// </summary>
-    /// <param name="Item">The item that can be picked.</param>
-    /// <param name="Weight">The relative chance of the item being picked. Always positive.</param>
     public readonly record struct LootItem(T Item, int Weight);
-
-    private RandomNumberGenerator _rng = rng;
 
     private readonly List<LootItem> _entries = [];
 
     private int _totalWeight;
 
-    private RandomNumberGenerator Rng => _rng ?? MathUtil.RNG;
-
+    private RandomNumberGenerator Rng
+    {
+        get => field ?? MathUtil.RNG;
+        set;
+    }
+    
     /// <summary>Whether the table has no entries.</summary>
     public bool IsEmpty => _entries.Count == 0;
 
@@ -41,8 +35,8 @@ public sealed class WeightedLootTable<T>(RandomNumberGenerator rng = null)
     #region Configuration
 
     /// <summary>Uses <paramref name="rng"/> for picks. Pass <c>null</c> to fall back to <see cref="MathUtil.RNG"/>.</summary>
-    public void SetRandom(RandomNumberGenerator rng) => _rng = rng;
-
+    public void SetRandom(RandomNumberGenerator rng) => Rng = rng;
+    
     /// <summary>Adds an entry. Returns the table for chaining.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="weight"/> is not positive.</exception>
     /// <exception cref="InvalidOperationException">The total weight would exceed <see cref="int.MaxValue"/>.</exception>

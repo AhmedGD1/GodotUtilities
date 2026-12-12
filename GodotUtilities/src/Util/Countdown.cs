@@ -6,15 +6,8 @@ namespace GodotUtilities;
 /// Represents a lightweight, manually-updated countdown timer.
 /// </summary>
 /// <remarks>
-/// The timer does not update automatically. Call <see cref="Tick(double)"/>
+/// The timer does not update automatically. Call <see cref="Update(double)"/>
 /// during an update loop to advance the countdown.
-///
-/// <para>
-/// <see cref="Tick(double)"/> returns <see langword="true"/> only when the
-/// timer reaches zero during that tick, making it useful for detecting
-/// one-shot expiration without relying on signals or callbacks.
-/// </para>
-///
 /// <para>
 /// A newly created timer is stopped until <see cref="Start()"/> or
 /// <see cref="Start(double)"/> is called.
@@ -39,7 +32,7 @@ public struct Countdown(double baseDuration)
     /// </summary>
     public readonly float Progress => _duration != 0.0 ? (float)(1.0 - (_remaining / _duration)) : 1f;
 
-    /// <summary>Stops the countdown immediately, marking it as finished without it being reported by <see cref="Tick(double)"/>.</summary>
+    /// <summary>Stops the countdown immediately, marking it as finished without it being reported by <see cref="Update(double)"/>.</summary>
     public void Stop() => _remaining = 0.0;
 
     /// <summary>Starts the countdown using the base duration given at construction.</summary>
@@ -57,31 +50,8 @@ public struct Countdown(double baseDuration)
     /// <summary>
     /// Advances the countdown by the specified amount of time.
     /// </summary>
-    /// <param name="dt">
+    /// <param name="delta">
     /// The elapsed time, in seconds. Negative values are treated as zero.
     /// </param>
-    /// <returns>
-    /// <see langword="true"/> if the countdown reached zero during this tick;
-    /// otherwise, <see langword="false"/>.
-    /// </returns>
-    /// <remarks>
-    /// Once the countdown has finished, subsequent calls return
-    /// <see langword="false"/> until the countdown is started again.
-    /// </remarks>
-    public bool Tick(double dt)
-    {
-        if (IsFinished)
-            return false;
-
-        _remaining -= Mathf.Max(0.0, dt);
-
-        if (_remaining <= 0.0)
-        {
-            _remaining = 0.0;
-            return true;
-        }
-
-        return false;
-    }
+    public void Update(double delta) => _remaining = Mathf.Max(0.0, _remaining - delta);
 }
-

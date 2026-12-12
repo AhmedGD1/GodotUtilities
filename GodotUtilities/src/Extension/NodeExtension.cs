@@ -4,58 +4,77 @@ namespace GodotUtilities;
 
 public static class NodeExtension
 {
-    public static void AddToGroup(this Node node) => node.AddToGroup(node.GetType().Name);
-
-    public static bool HasNode<T>(this Node node) => node.HasNode(typeof(T).Name);
-
-    public static T GetNode<T>(this Node node) where T : Node => node.GetNode<T>(typeof(T).Name);
-
-    public static T GetNodeOrNull<T>(this Node node) where T : Node => node.GetNodeOrNull<T>(typeof(T).Name);
-
-    public static T GetAutoload<T>(this Node node) where T : Node => node.GetNode<T>($"/root/{typeof(T).Name}");
-
-    public static T GetSibling<T>(this Node node, int index) where T : Node => (T)node.GetParent().GetChild(index);
-    
-    public static T GetLastChild<T>(this Node node) where T : Node => node.GetChild<T>(node.GetChildCount() - 1);
-
-    public static IEnumerable<T> GetChildrenOfType<T>(this Node node) where T : Node => node.GetChildren().OfType<T>();
-
-    public static void QueueFreeChildren(this Node node)
+    extension(Node node)
     {
-        foreach (var child in node.GetChildren())
-            child.QueueFree();
-    }
+        public bool HasNode<T>() => node.HasNode(typeof(T).Name);
 
-    public static void AddChildDeferred(this Node node, Node child)
-    {
-        node.CallDeferred(Node.MethodName.AddChild, child);
-    }
+        public void AddToGroup() => node.AddToGroup(node.GetType().Name);
 
-    public static T GetChildOfType<T>(this Node node, bool recursive = false) where T : Node
-    {
-        return node.TryGetChildOfType<T>(out var result, recursive) ? result : null;
-    }
+        public void AddChildDeferred(Node child) => node.CallDeferred(Node.MethodName.AddChild, child);
 
-    public static bool TryGetChildOfType<T>(this Node node, out T result, bool recursive = false) where T : Node
-    {
-        foreach (var child in node.GetChildren())
+        public void QueueFreeChildren()
         {
-            if (child is T t)
-            {
-                result = t;
-                return true;
-            }
-
-            if (recursive && child.TryGetChildOfType(out result, recursive: true))
-                return true;
+            foreach (var child in node.GetChildren())
+                child.QueueFree();
         }
+        
+        public void RemoveAndQueueFreeChildren()
+        {
+            foreach (var child in node.GetChildren())
+            {
+                if (child is Node childNode)
+                {
+                    node.RemoveChild(childNode);
+                    childNode.QueueFree();
+                }
+            }
+        }
+        
+        public T GetNode<T>() where T : Node => node.GetNode<T>(typeof(T).Name);
+    
+        public T GetNodeOrNull<T>() where T : Node => node.GetNodeOrNull<T>(typeof(T).Name);
+    
+        public T GetAutoload<T>() where T : Node => node.GetNode<T>($"/root/{typeof(T).Name}");
+    
+        public T GetSibling<T>(int index) where T : Node => (T)node.GetParent().GetChild(index);
 
-        result = default;
-        return false;
-    }
+        public T GetLastChild<T>() where T : Node => node.GetChildCount() > 1 ? node.GetChild<T>(node.GetChildCount() - 1) : null;
+        
+        public Node GetLastChild() => node.GetChildCount() > 1 ? node.GetChild(node.GetChildCount() - 1) : null;
+        
+        public IEnumerable<T> GetChildrenOfType<T>() where T : Node => node.GetChildren().OfType<T>();
+    
+        public T GetChildOfType<T>(bool recursive = false) where T : Node => node.TryGetChildOfType<T>(out var result, recursive) ? result : null;
 
-    public static Node[] GetDescendants(this Node node, bool recursive = true, bool owned = true)
-    {
-        return [.. node.FindChildren("*", "", recursive, owned)];
+        public bool TryGetChildOfType<T>(out T result, bool recursive = false) where T : Node
+        {
+            foreach (var child in node.GetChildren())
+            {
+                if (child is T t)
+                {
+                    result = t;
+                    return true;
+                }
+    
+                if (recursive && child.TryGetChildOfType(out result, recursive: true))
+                    return true;
+            }
+    
+            result = default;
+            return false;
+        }
+    
+        public List<Node> GetDescendants()
+        {
+            var result = new List<Node>();
+    
+            foreach (var child in node.GetChildren())
+            {
+                result.AddRange(child.GetDescendants());
+                result.Add(child);
+            }
+    
+            return result;
+        }
     }
 }
