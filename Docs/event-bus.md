@@ -30,7 +30,7 @@ EventBus.AddListener<PlayerDied>(OnPlayerDied, owner: this);
 | `RemoveListener<T>(Action<T> listener)` | Unsubscribes a listener. Returns `true` if it was registered. |
 | `Trigger<T>(T evt)` | Fires every listener registered for `T`. A `null` event pushes an error and does nothing. |
 | `Trigger<T>()` | Fires a default-constructed instance — `T` needs a parameterless constructor. |
-| `Clear()` / `Clear<T>()` | Removes all listeners, or only those for `T` (handy between game restarts or scene reloads). |
+| `Clear()` / `Clear<T>()` | Removes all listeners, or only those for `T` (handy between game restarts or scene reloads). `Clear()` also forgets which nodes have been wired by `WireEvents()`, so a node still in the tree can call it again to re-subscribe. |
 
 ## Behavior worth knowing
 
@@ -47,6 +47,8 @@ EventBus.AddListener<PlayerDied>(OnPlayerDied, owner: this);
 ## EventHandlerAttribute (declarative wiring)
 
 An alternative to calling `EventBus.AddListener` manually: mark methods on a **partial** class deriving from `Godot.Node` with `[EventHandler]`, then call the generated `WireEvents()` method to wire them all up at once. A Roslyn source generator writes `WireEvents()` for you at compile time — no reflection involved — and each subscription is automatically removed when the node exits the tree.
+
+Handlers can be `private`; the generated code lives in the same class. Nested classes are supported as long as every enclosing type is `partial` too.
 
 ```csharp
 public partial class Player : CharacterBody2D
@@ -67,11 +69,17 @@ public partial class Player : CharacterBody2D
 }
 ```
 
-The event type is inferred from the method's single parameter, or can be given explicitly via `[EventHandler(typeof(YourEvent))]` 
+The event type is inferred from the method's single parameter, or can be given explicitly via `[EventHandler(typeof(YourEvent))]`.
 
 **When to call `WireEvents()`.** Prefer `_Notification(int what) with NotificationEnterTree` (or just `_EnterTree()`): subscriptions are removed on `TreeExiting`, so wiring on enter-tree restores them if the node is removed and added again (for example when reparenting).
 
 **Once-per-node guard.** Calling `WireEvents()` a second time on the same node while it is still in the tree is a no-op (`EventBus` pushes an error, not an exception, so the game keeps running). The guard resets when the node exits the tree.
+
+### Inheritance
+
+`WireEvents()` is generated as `public virtual` (or `public` on a `sealed` class). If a class and its base class both have `[EventHandler]` methods, the derived class's generated `WireEvents()` is an `override` that calls `base.WireEvents()` first, so the base class's handlers are wired too. Call `WireEvents()` **once, on the most derived class** — for example from the base class's `_Notification`, through the virtual call.
+
+The once-per-node guard is tracked per class in the chain, so a base class and a derived class can each wire once on the same node without tripping it. A handler in a derived class doesn't replace a base class handler for the same event type: both are subscribed. (`GUEVT004` only looks at one class at a time.)
 
 ### Diagnostics
 
@@ -83,10 +91,9 @@ The generator reports problems at compile time:
 | `GUEVT002` | Error | The explicit event type doesn't match the method's parameter type. |
 | `GUEVT003` | Error | The method takes more than one parameter (zero or exactly one is allowed). |
 | `GUEVT004` | Error | Two `[EventHandler]` methods in the class handle the same event type. |
-| `GUEVT005` | Error | The containing class isn't `partial`. |
+| `GUEVT005` | Error | The containing class, or a type it is nested in, isn't `partial`. |
 | `GUEVT006` | Error | The containing class doesn't derive from `Godot.Node`. |
 | `GUEVT007` | Error | The method is `static` — handlers must be instance methods. |
-| `GUEVT008` | Error | The class is nested — move it to namespace scope, or wire events manually via `EventBus.AddListener`. |
 
 The package also includes a suppressor (`GUEVTSUPP001`) that silences analyzer warning `CA1822` ("make member static") on valid `[EventHandler]` methods, since they must stay instance methods.
 

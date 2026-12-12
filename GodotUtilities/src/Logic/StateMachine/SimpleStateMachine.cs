@@ -10,8 +10,6 @@ namespace GodotUtilities.Logic;
 /// <typeparam name="T">The enum type that identifies states.</typeparam>
 public sealed class SimpleStateMachine<T> where T : Enum
 {
-    public State<T> this[T index] => _states[index];
-    
     /// <summary>
     /// Represents the method that handles <see cref="StateChanged"/>.
     /// </summary>
@@ -48,6 +46,8 @@ public sealed class SimpleStateMachine<T> where T : Enum
 
     /// <summary>All registered transitions, in the order they are evaluated.</summary>
     public IReadOnlyList<Transition<T>> Transitions => _transitions;
+
+    public State<T> this[T index] => _states[index];
 
     private readonly Dictionary<T, State<T>> _states = [];
     private readonly List<Transition<T>> _transitions = [];

@@ -2,7 +2,7 @@
 
 # SimpleStateMachine&lt;T&gt;
 
-`GodotUtilities`
+`GodotUtilities.Logic`
 
 A small, light finite state machine keyed by an `enum`, with `OnEnter`/`OnUpdate`/`OnExit` callbacks per state, optional condition-based transitions, and simple timing rules (minimum duration and re-entry cooldown). It's a lighter alternative to a full state-machine node tree when you just need clean branching logic for something like a character or an enemy AI.
 
@@ -46,7 +46,10 @@ public override void _PhysicsProcess(double delta)
 - `ChangeState(id)` — the forced change: switches **unconditionally**, ignoring `Locked`, the current state's minimum duration and the target's cooldown. Throws `InvalidOperationException` if no initial state has been set and `ArgumentException` if `id` isn't registered. Use it for things that must win (death, stun, a cutscene reset).
 - **Restarting a state.** `ChangeState(current)` restarts the state: `OnExit`, reset `StateElapsed`, `OnEnter`, and `StateChanged` fires with identical previous and current ids. `TryChangeState(current)` returns `false`, and automatic transitions never target the state you're already in, so a global transition like `AddGlobalTransition(Dead, () => Health <= 0)` fires once instead of restarting `Dead` every frame.
 - `Update(delta)` — call once per frame/physics tick. Adds `delta` to `StateElapsed` and `TotalElapsed`, invokes the current state's `OnUpdate`, then evaluates transitions. Does nothing until an initial state is set.
-- `GetStateOrNull(id)` — returns the registered `State<T>` for `id`, or `null`.
+- `GetStateOrNull(id)` — returns the registered `State<T>` for `id`, or `null`. The indexer (`_fsm[id]`) does the same lookup but throws `KeyNotFoundException` for an unregistered id.
+- `States` / `Transitions` — read-only views of everything registered so far (states keyed by id; transitions in the order they are evaluated).
+
+> **Don't change state from `OnEnter`/`OnExit`.** Avoid calling `ChangeState` or `TryChangeState` from enter or exit callbacks: they run in the middle of a state change. Do it from `OnUpdate`, a transition, or outside the machine.
 
 ## Timing: minimum duration and cooldown
 
@@ -87,6 +90,7 @@ _fsm.SetInitialState(EnemyState.Idle);
 - `AddTransition(from, to, condition)` — moves from `from` to `to` when `condition()` returns `true` while `from` is the current state.
 - `AddGlobalTransition(to, condition)` — same, but checked in every state.
 - `AddTimeoutTransition(from, to, duration)` — moves from `from` to `to` once `StateElapsed` reaches `duration` seconds. If `from` has a `MinDuration` longer than `duration`, it waits for the minimum duration.
+- Each returns the created `Transition<T>` — a record with `From`, `To`, `Condition` and `IsGlobal`, also listed in `Transitions`. (For a global transition `From` is `default` and ignored.)
 - All three validate their arguments when called: the involved states must already be registered (`ArgumentException`), so add your states first. `AddTransition` and `AddGlobalTransition` also throw `ArgumentNullException` if `condition` is `null`.
 - **Evaluation:** transitions are checked in registration order after the current state's `OnUpdate`, once per `Update`. For each transition that applies to the current state, the machine first checks whether the change is allowed (`CanChangeState`); if not, the transition is skipped **without calling its condition** and evaluation moves on to the next one. The first allowed transition whose condition is `true` fires, and evaluation stops for that tick.
 

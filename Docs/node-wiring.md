@@ -25,21 +25,34 @@ public partial class Player : CharacterBody2D
 
 Like `[EventHandler]`/`WireEvents()`, `WireNodes()` is written for you at compile time by a Roslyn source generator — no reflection involved.
 
+`WireNodes()` is generated as `protected virtual` (`private` on a `sealed` class), so call it from inside the class — from `_Ready()` or on `NotificationSceneInstantiated`, as above. There's no once-only guard: calling it again simply resolves everything again.
+
 ## Resolution order
 
-For each `[Node]` member, `WireNodes()` tries the following candidates in order until one succeeds:
+For each `[Node]` member, `WireNodes()` tries the following in order until one succeeds:
 
 1. The explicit path passed to the attribute (`[Node("UI/HealthBar")]`), if given.
 2. The member name converted to **PascalCase**, then the **member name as written** (leading underscores removed), then **snake_case**, then **camelCase** — duplicates are skipped.
+3. A **fallback** that compares the member name, ignoring case and underscores, against the names of this node's **direct children** (built lazily, only when the first two steps found nothing). A member called `Healthbar` finds a child named `HealthBar`, since node paths themselves are case-sensitive.
 
-Every candidate is tried as a normal node path, and (when it contains no `/`) also as a [unique name](https://docs.godotengine.org/en/stable/tutorials/scripting/scene_unique_nodes.html) (`%Name`).
+In steps 1 and 2, every candidate is tried as a normal node path, and (when it contains no `/`) also as a [unique name](https://docs.godotengine.org/en/stable/tutorials/scripting/scene_unique_nodes.html) (`%Name`).
 
-| Member | Names tried |
+The fallback tells you what it did:
+
+- A match whose node name isn't one of the candidates from step 1 or 2 pushes a **warning** that it was a best guess.
+- A match of the wrong type pushes an **error**, and the member stays `null`.
+- No match prints an error naming the member and the scene file, and the member stays `null`.
+
+| Member | Names tried (steps 1 and 2) |
 | --- | --- |
 | `AnimationPlayer` | `AnimationPlayer`, `animation_player`, `animationPlayer` |
 | `_healthBar` | `HealthBar`, `healthBar`, `health_bar` |
 | `[Node("UI/HealthBar")] HealthBar` | `UI/HealthBar`, `HealthBar`, `health_bar`, `healthBar` |
 
+
+## Inheritance
+
+If a class and its base class both have `[Node]` members, the derived class's generated `WireNodes()` is an `override` that calls `base.WireNodes()` first. Call it **once, from the most derived class**.
 
 ## Rules the generator enforces
 

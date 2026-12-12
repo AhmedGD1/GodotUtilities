@@ -105,7 +105,7 @@ They don't replace the event, and you can mix both on the same signal.
 
 ## Setup
 
-The generators ship in the `SourceGenerators` project, which has to be referenced separately — see [Setup](../README.md#setup). Without that reference, nothing here is generated.
+With the NuGet package, the generators are included and nothing else is needed. With the source dependency, the `SourceGenerators` project has to be referenced as an analyzer in your `.csproj` — see [Setup](../README.md#setup). Without that reference, nothing here is generated.
 
 Looking for scene-tree or event-bus wiring instead? See [Node Wiring](node-wiring.md) and [EventBus](event-bus.md).
 

@@ -11,7 +11,7 @@ using GodotUtilities.Logic;
 
 var drops = new WeightedLootTable<string>()
     .AddItem("coin", 70)        // 70 / 100 = 70%
-    .AddItem("potion", 25)      // 25%****
+    .AddItem("potion", 25)      // 25%
     .AddItem("rare_sword", 5);  //  5%
 
 string drop = drops.PickItem();
@@ -32,10 +32,12 @@ By default the table draws from [`MathUtil.RNG`](math-util.md), so `MathUtil.See
 
 ```csharp
 var rng = new RandomNumberGenerator { Seed = 1234 };
-var table = new WeightedLootTable<string>(rng);   // or: table.SetRandom(rng)
+
+var table = new WeightedLootTable<string>();
+table.SetRandom(rng);
 ```
 
-`SetRandom(null)` goes back to `MathUtil.RNG`.
+`SetRandom(null)` goes back to `MathUtil.RNG`. The table has only a parameterless constructor; there is no constructor overload that takes a generator.
 
 ## Building the table
 
@@ -60,7 +62,7 @@ Items are compared with `EqualityComparer<T>.Default`.
 ## Inspecting
 
 - `IsEmpty`, `ItemCount` (number of entries), `TotalWeight`.
-- `Items` — read-only list of `LootItem(Item, Weight)` entries (a live view); `GetAllItems()` enumerates the same entries.
+- `Items` — read-only list of `LootItem(Item, Weight)` entries (a live view); `GetAllItems()` enumerates the same entries. `LootItem` is a nested `readonly record struct`: `WeightedLootTable<T>.LootItem`.
 - `GetItems(condition)` — enumerates the items (not entries) that satisfy `condition`.
 - `Contains(item)`.
 - `GetItemWeight(item)` — combined weight of all entries equal to `item`, or `0` if absent.

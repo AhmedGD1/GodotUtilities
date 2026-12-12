@@ -27,6 +27,6 @@ Texture2D idle = ResourceLoader.Load<Texture2D>(paths["player_idle"]);
 
 ## Migrating from older versions
 
-- **`AssetRegistry` was removed.** Its job — mapping friendly ids to paths — is now `FileSystem.GetResourcePaths`. Keep the returned dictionary yourself (or wrap it in your own class) and load with `ResourceLoader.
+- **`AssetRegistry` was removed.** Its job — mapping friendly ids to paths — is now `FileSystem.GetResourcePaths`. Keep the returned dictionary yourself (or wrap it in your own class) and load with `ResourceLoader.Load<T>(paths["id"])`.
 
 [← back to README](../README.md)
