@@ -42,7 +42,6 @@ See [Physics queries](extensions.md#physics-queries).
 
 ## Behavior changes (these compile, but act differently)
 
-- **`CharacterBody2D.ApplyGravity` default `gravity` is now `9.8f`, was `980f`.** 3D already used `9.8f`. If you relied on the 2D default, pass your gravity explicitly.
 - **`GetDescendants()` no longer filters by owner.** The old default (`owned: true`) skipped nodes added from code; the new one returns every descendant.
 - **`Control.CenterPivotOffset()`** now sets `PivotOffsetRatio` to `(0.5, 0.5)` and zeroes `PivotOffset`, instead of copying half the current `Size`, so the pivot follows later resizes.
 - **Pools** track active instances by reference equality (`T : class` is now required for `ObjectPool<T>`), and `NodePool<T>` restores the scene root's original `ProcessMode` on checkout instead of always `Inherit`. See [Pooling](pooling.md).
