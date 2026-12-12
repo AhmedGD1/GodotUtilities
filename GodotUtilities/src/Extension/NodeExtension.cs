@@ -38,9 +38,9 @@ public static class NodeExtension
     
         public T GetSibling<T>(int index) where T : Node => (T)node.GetParent().GetChild(index);
 
-        public T GetLastChild<T>() where T : Node => node.GetChildCount() > 1 ? node.GetChild<T>(node.GetChildCount() - 1) : null;
+        public T GetLastChild<T>() where T : Node => node.GetChildCount() > 0 ? node.GetChild<T>(node.GetChildCount() - 1) : null;
         
-        public Node GetLastChild() => node.GetChildCount() > 1 ? node.GetChild(node.GetChildCount() - 1) : null;
+        public Node GetLastChild() => node.GetChildCount() > 0 ? node.GetChild(node.GetChildCount() - 1) : null;
         
         public IEnumerable<T> GetChildrenOfType<T>() where T : Node => node.GetChildren().OfType<T>();
     

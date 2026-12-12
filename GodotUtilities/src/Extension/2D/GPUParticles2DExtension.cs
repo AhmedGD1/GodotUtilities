@@ -25,7 +25,7 @@ public static class GPUParticles2DExtension
                 return;
             }
     
-            EmitFresh(particles);
+            particles.EmitFresh();
             await particles.GetTree().Wait(duration);
     
             if (GodotObject.IsInstanceValid(particles))

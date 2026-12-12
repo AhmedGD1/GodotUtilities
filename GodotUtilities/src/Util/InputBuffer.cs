@@ -93,10 +93,9 @@ public sealed class InputBuffer
     /// <summary>
     /// Removes all currently buffered actions, regardless of remaining time.
     /// </summary>
-    public void ConsumeAll()
+    public void Clear()
     {
-        for (int i = _actions.Count - 1; i >= 0; i--)
-            RemoveAction(i);
+        _actions.Clear();
     }
 
     /// <summary>

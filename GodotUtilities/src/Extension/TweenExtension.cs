@@ -67,6 +67,9 @@ public static class TweenExtension
         public PropertyTweener TweenShader(ShaderMaterial material, string paramName, Variant value, double duration) =>
             tween.TweenProperty(material, $"shader_parameter/{paramName}", value, duration);
 
+        public AwaitTweener TweenAwait(GodotObject owner, StringName name) =>
+            tween.TweenAwait(new Signal(owner, name));
+
         #endregion
 
         #region Transform
