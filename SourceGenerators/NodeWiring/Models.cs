@@ -20,6 +20,8 @@ internal sealed record MemberModel(
     bool HasEmptyExplicitPath,
     LocationInfo? MemberLocation,
     bool IsReadOnlyField,
-    bool IsRequiredProperty);
+    bool IsRequiredProperty,
+    bool ContainingIsSealed,
+    BaseWireKind BaseWire);
 
 internal sealed record TypeGroup(MemberModel First, EquatableArray<MemberModel> Members);

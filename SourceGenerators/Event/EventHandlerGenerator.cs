@@ -28,11 +28,11 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
             .Collect()
             .Select(static (all, ct) => BuildModels(all, ct));
 
-        context.RegisterSourceOutput(models, static (spc, classes) =>
-        {
-            foreach (var model in classes)
-                Emit(spc, model);
-        });
+        // One item per class (not one array for the whole project), so Roslyn caches and re-emits each class on its own.
+        var perClass = models.SelectMany<EquatableArray<WireableClassModel>, WireableClassModel>(
+            static (classes, _) => classes);
+
+        context.RegisterSourceOutput(perClass, static (spc, model) => Emit(spc, model));
     }
 
     private static HandlerCandidate? Transform(GeneratorAttributeSyntaxContext ctx, CancellationToken ct)
@@ -47,17 +47,19 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
 
         ct.ThrowIfCancellationRequested();
 
+        var chain = EnclosingTypes.Build(classSymbol, out var allPartial);
+
         var type = new WireableTypeInfo(
             Key: classSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             Name: classSymbol.Name,
-            DeclarationName: GodotSymbols.GetDeclarationName(classSymbol),
-            HintName: GodotSymbols.GetHintName(classSymbol),
             Namespace: classSymbol.ContainingNamespace is { IsGlobalNamespace: false } ns
                 ? ns.ToDisplayString()
                 : string.Empty,
-            IsPartial: GodotSymbols.IsDeclaredPartial(classSymbol),
+            EnclosingChain: chain,
+            AllEnclosingPartial: allPartial,
             DerivesFromNode: GodotSymbols.InheritsFromGodotNode(classSymbol),
-            IsNested: classSymbol.ContainingType is not null);
+            IsSealed: classSymbol.IsSealed,
+            BaseWire: BaseWiring.Find(classSymbol, "WireEvents", EventHandlerAttributeFullName, Accessibility.Public));
 
         var location = LocationInfo.From(((MethodDeclarationSyntax)ctx.TargetNode).Identifier.GetLocation());
 
@@ -131,10 +133,12 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
             var firstLocation = list[0].MethodLocation;
             var diagnostics = new List<DiagnosticData>();
 
-            if (type.IsNested)
-                diagnostics.Add(DiagnosticData.Create(EventHandlerDiagnostics.NestedClassNotSupported, firstLocation, type.Name));
-            if (!type.IsPartial)
-                diagnostics.Add(DiagnosticData.Create(EventHandlerDiagnostics.ContainingClassNotPartial, firstLocation, type.Name));
+            if (!type.AllEnclosingPartial)
+            {
+                var notPartial = type.EnclosingChain.FirstOrDefault(static e => !e.IsPartial)?.Name ?? type.Name;
+                diagnostics.Add(DiagnosticData.Create(
+                    EventHandlerDiagnostics.ContainingClassNotPartial, firstLocation, type.Name, notPartial));
+            }
             if (!type.DerivesFromNode)
                 diagnostics.Add(DiagnosticData.Create(EventHandlerDiagnostics.ContainingClassNotNode, firstLocation, type.Name));
 
@@ -182,13 +186,11 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
         var type = model.Type;
 
         if (model.Handlers.Count == 0) return;
-        if (!type.IsPartial || !type.DerivesFromNode || type.IsNested) return;
+        if (!type.AllEnclosingPartial || !type.DerivesFromNode) return;
 
-        var hintPrefix = string.IsNullOrEmpty(type.Namespace)
-            ? type.HintName
-            : $"{type.Namespace}.{type.HintName}";
-
-        spc.AddSource($"{hintPrefix}.EventHandlers.g.cs", GenerateSource(model));
+        spc.AddSource(
+            EnclosingTypes.GetHintName(type.Namespace, type.EnclosingChain, "EventHandlers.g.cs"),
+            GenerateSource(model));
     }
 
     private static string GenerateSource(WireableClassModel model)
@@ -207,22 +209,40 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
             sb.AppendLine("{");
         }
 
-        var indent = hasNamespace ? "    " : "";
+        var baseIndent = hasNamespace ? "    " : "";
+        var indent = EnclosingTypes.AppendOpen(sb, baseIndent, type.EnclosingChain);
 
-        sb.Append(indent).Append("partial class ").Append(type.DeclarationName).AppendLine();
+        // typeof(...) of the class being generated: lets EventBus tell this class's wiring apart from a base class's.
+        var self = type.EnclosingChain[type.EnclosingChain.Count - 1].DeclarationName;
+
+        // Overridable, so a derived class's WireEvents() can chain to this one (and a call through a base-typed reference still wires everything).
+        var signature = type.BaseWire switch
+        {
+            BaseWireKind.Override => "public override void WireEvents()",
+            BaseWireKind.Hide => type.IsSealed ? "public new void WireEvents()" : "public new virtual void WireEvents()",
+            _ => type.IsSealed ? "public void WireEvents()" : "public virtual void WireEvents()",
+        };
+
+        sb.Append(indent).AppendLine("/// <summary>");
+        sb.Append(indent).AppendLine("/// Subscribes every [EventHandler] method on this class to the EventBus.");
+        sb.Append(indent).AppendLine("/// Generated at compile time - no reflection involved. Call from _EnterTree()");
+        sb.Append(indent).AppendLine("/// (or NotificationEnterTree) so subscriptions are restored if the node is reparented;");
+        sb.Append(indent).AppendLine("/// calling it from _Ready() works too but won't re-subscribe after a reparent.");
+        sb.Append(indent).AppendLine("/// Subscriptions are removed automatically when the node leaves the tree.");
+        if (type.BaseWire != BaseWireKind.None)
+            sb.Append(indent).AppendLine("/// The base class's [EventHandler] methods are wired first, so call this once, on the most derived class.");
+        sb.Append(indent).AppendLine("/// </summary>");
+        sb.Append(indent).Append(signature).AppendLine();
         sb.Append(indent).AppendLine("{");
-        sb.Append(indent).AppendLine("    /// <summary>");
-        sb.Append(indent).AppendLine("    /// Subscribes every [EventHandler] method on this class to the EventBus.");
-        sb.Append(indent).AppendLine("    /// Generated at compile time - no reflection involved. Call from _EnterTree()");
-        sb.Append(indent).AppendLine("    /// (or NotificationEnterTree) so subscriptions are restored if the node is reparented;");
-        sb.Append(indent).AppendLine("    /// calling it from _Ready() works too but won't re-subscribe after a reparent.");
-        sb.Append(indent).AppendLine("    /// Subscriptions are removed automatically when the node leaves the tree.");
-        sb.Append(indent).AppendLine("    /// </summary>");
-        sb.Append(indent).AppendLine("    public void WireEvents()");
-        sb.Append(indent).AppendLine("    {");
-        sb.Append(indent).AppendLine("        if (!global::GodotUtilities.Events.EventBus.TryBeginWiring(this))");
-        sb.Append(indent).AppendLine("            return;");
+        sb.Append(indent).Append("    if (!global::GodotUtilities.Events.EventBus.TryBeginWiring(this, typeof(").Append(self).AppendLine(")))");
+        sb.Append(indent).AppendLine("        return;");
         sb.AppendLine();
+
+        if (type.BaseWire != BaseWireKind.None)
+        {
+            sb.Append(indent).AppendLine("    base.WireEvents();");
+            sb.AppendLine();
+        }
 
         foreach (var handler in model.Handlers)
         {
@@ -230,13 +250,14 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
                 ? $"({handler.EventTypeFullName} evt) => {handler.MethodName}(evt)"
                 : $"({handler.EventTypeFullName} _) => {handler.MethodName}()";
 
-            sb.Append(indent).Append("        global::GodotUtilities.Events.EventBus.AddListener<")
+            sb.Append(indent).Append("    global::GodotUtilities.Events.EventBus.AddListener<")
               .Append(handler.EventTypeFullName).Append(">(").Append(lambda).Append(", this);")
               .AppendLine();
         }
 
-        sb.Append(indent).AppendLine("    }");
         sb.Append(indent).AppendLine("}");
+
+        EnclosingTypes.AppendClose(sb, baseIndent, type.EnclosingChain);
 
         if (hasNamespace)
             sb.AppendLine("}");

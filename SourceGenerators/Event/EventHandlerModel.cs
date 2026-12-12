@@ -9,12 +9,12 @@ internal readonly record struct EventHandlerModel(
 internal sealed record WireableTypeInfo(
     string Key,
     string Name,
-    string DeclarationName,
-    string HintName,
     string Namespace,
-    bool IsPartial,
+    EquatableArray<EnclosingTypeInfo> EnclosingChain,
+    bool AllEnclosingPartial,
     bool DerivesFromNode,
-    bool IsNested);
+    bool IsSealed,
+    BaseWireKind BaseWire);
 
 internal sealed record HandlerCandidate(
     WireableTypeInfo Type,

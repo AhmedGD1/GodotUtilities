@@ -26,15 +26,11 @@ public sealed class NodeWiringGenerator : IIncrementalGenerator
 
         var grouped = candidates
             .Collect()
-            .Select(static (members, ct) => GroupByContainingType(members, ct));
+            .Select(static (members, ct) => GroupByContainingType(members, ct))
+            // One item per class (not one array for the whole project), so Roslyn caches and re-emits each class on its own.
+            .SelectMany<EquatableArray<TypeGroup>, TypeGroup>(static (groups, _) => groups);
 
-        context.RegisterSourceOutput(grouped, static (spc, types) =>
-        {
-            foreach (var type in types)
-            {
-                Emit(spc, type);
-            }
-        });
+        context.RegisterSourceOutput(grouped, static (spc, type) => Emit(spc, type));
     }
 
     private static MemberModel? Transform(GeneratorAttributeSyntaxContext ctx, CancellationToken ct)
@@ -126,7 +122,9 @@ public sealed class NodeWiringGenerator : IIncrementalGenerator
             HasEmptyExplicitPath: hasEmptyExplicitPath,
             MemberLocation: LocationInfo.From(symbol.Locations.FirstOrDefault()),
             IsReadOnlyField: isReadOnlyField,
-            IsRequiredProperty: isRequiredProperty);
+            IsRequiredProperty: isRequiredProperty,
+            ContainingIsSealed: containingType.IsSealed,
+            BaseWire: BaseWiring.Find(containingType, "WireNodes", NodeAttributeFullName, Accessibility.Protected));
     }
 
     private static string EscapeForStringLiteral(string value) => value.Replace("\\", "\\\\").Replace("\"", "\\\"");
@@ -270,7 +268,21 @@ public sealed class NodeWiringGenerator : IIncrementalGenerator
         var bodyIndent = EnclosingTypes.AppendOpen(sb, baseIndent, first.EnclosingChain);
         var innerIndent = bodyIndent + "    ";
 
-        AppendBlock(sb, bodyIndent, WireNodesPrologue);
+        // Virtual so a derived class's WireNodes() can chain to this one (and so sealed classes don't declare a new protected member).
+        var signature = first.BaseWire switch
+        {
+            BaseWireKind.Override => "protected override void WireNodes()",
+            BaseWireKind.Hide => first.ContainingIsSealed ? "private new void WireNodes()" : "protected new virtual void WireNodes()",
+            _ => first.ContainingIsSealed ? "private void WireNodes()" : "protected virtual void WireNodes()",
+        };
+
+        AppendBlock(sb, bodyIndent, WireNodesPrologue.Replace("__WIRE_SIGNATURE__", signature));
+
+        if (first.BaseWire != BaseWireKind.None)
+        {
+            sb.Append(innerIndent).AppendLine("base.WireNodes();");
+            sb.AppendLine();
+        }
 
         foreach (var (model, _) in validMembers)
         {
@@ -354,9 +366,10 @@ public sealed class NodeWiringGenerator : IIncrementalGenerator
         /// normal path and as a unique name (%Name). If none resolve, it falls back to a case- and
         /// underscore-insensitive match against this node's direct children (built lazily, only if
         /// needed), logging a warning for a best-guess match, or an error if the match is missing
-        /// or is the wrong type.
+        /// or is the wrong type. If a base class also has [Node] members, its WireNodes() runs first,
+        /// so call this once, from the most derived class.
         /// </summary>
-        protected void WireNodes()
+        __WIRE_SIGNATURE__
         {
             global::System.Collections.Generic.Dictionary<string, global::Godot.Node>? __wireNodesChildren = null;
 

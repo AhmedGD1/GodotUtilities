@@ -36,11 +36,11 @@ public sealed class SignalShortcutsGenerator : IIncrementalGenerator
             .Collect()
             .Select(static (all, ct) => BuildModels(all, ct));
 
-        context.RegisterSourceOutput(models, static (spc, classes) =>
-        {
-            foreach (var model in classes)
-                Emit(spc, model);
-        });
+        // One item per class (not one array for the whole project), so Roslyn caches and re-emits each class on its own.
+        var perClass = models.SelectMany<EquatableArray<SignalClassModel>, SignalClassModel>(
+            static (classes, _) => classes);
+
+        context.RegisterSourceOutput(perClass, static (spc, model) => Emit(spc, model));
     }
 
     private static SignalCandidate? Transform(GeneratorAttributeSyntaxContext ctx, CancellationToken ct)

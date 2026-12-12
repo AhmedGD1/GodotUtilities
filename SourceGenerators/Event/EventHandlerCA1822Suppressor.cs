@@ -33,7 +33,7 @@ public sealed class EventHandlerCA1822Suppressor : DiagnosticSuppressor
             if (semanticModel.GetDeclaredSymbol(methodDecl, context.CancellationToken) is not IMethodSymbol methodSymbol) continue;
 
             if (!HasEventHandlerAttribute(methodSymbol)) continue;
-            if (!IsWireable(methodSymbol.ContainingType, methodDecl)) continue;
+            if (!IsWireable(methodSymbol.ContainingType)) continue;
 
             context.ReportSuppression(Suppression.Create(Rule, diagnostic));
         }
@@ -43,18 +43,16 @@ public sealed class EventHandlerCA1822Suppressor : DiagnosticSuppressor
         methodSymbol.GetAttributes()
             .Any(a => a.AttributeClass?.ToDisplayString() == EventHandlerAttributeFullName);
 
-    private static bool IsWireable(INamedTypeSymbol? containingType, MethodDeclarationSyntax methodDecl)
+    private static bool IsWireable(INamedTypeSymbol? containingType)
     {
         if (containingType is null) return false;
 
-        var isPartial = containingType.DeclaringSyntaxReferences
-            .Select(r => r.GetSyntax())
-            .OfType<ClassDeclarationSyntax>()
-            .All(c => c.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.PartialKeyword));
-        if (!isPartial) return false;
+        // The class and every type around it must be partial for WireEvents() to be generated.
+        for (var current = containingType; current is not null; current = current.ContainingType)
+        {
+            if (!GodotSymbols.IsDeclaredPartial(current)) return false;
+        }
 
-        for (var current = containingType; current is not null; current = current.BaseType)
-            if (current.ToDisplayString() == "Godot.Node") return true;
-        return false;
+        return GodotSymbols.InheritsFromGodotNode(containingType);
     }
 }

@@ -39,7 +39,7 @@ internal static class EventHandlerDiagnostics
     public static readonly DiagnosticDescriptor ContainingClassNotPartial = new(
         id: "GUEVT005",
         title: "Class containing [EventHandler] methods must be partial",
-        messageFormat: "Class '{0}' has [EventHandler] methods but is not declared 'partial'. The event bus source generator needs to add a WireEvents() method to it.",
+        messageFormat: "Class '{0}' has [EventHandler] methods but '{1}' is not declared 'partial'. The event bus source generator needs to add a WireEvents() method to the class, which means it and every type it is nested in must be partial.",
         category: "GodotUtilities.Events",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -60,11 +60,4 @@ internal static class EventHandlerDiagnostics
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    public static readonly DiagnosticDescriptor NestedClassNotSupported = new(
-        id: "GUEVT008",
-        title: "[EventHandler] is not supported on nested classes",
-        messageFormat: "Class '{0}' declares [EventHandler] methods but is a nested type. Move the class to namespace scope, or wire events manually via EventBus.AddListener.",
-        category: "GodotUtilities.Events",
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
 }
